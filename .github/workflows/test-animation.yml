@@ -1,0 +1,24 @@
+name: Animation smoke test
+on: [push, workflow_dispatch]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
+      - run: npm install canvas
+      - run: |
+          sed 's/\x27rgba\x27/\x27bgra\x27/' skills/templates/film-template.mjs > smoke-test.mjs
+          node smoke-test.mjs verify 1.5
+          node smoke-test.mjs sheet 0,1,2,3,4
+          time node smoke-test.mjs render
+          ffmpeg -v error -i out/final.mp4 -f null -
+          ffprobe -v error -show_streams -show_format out/final.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animation-smoke-test
+          path: out/
